@@ -748,6 +748,11 @@
     <string name="car_button_in_carplay">CarPlay 中的車輛按鈕</string>
     <string name="car_button_name">名稱</string>
     <string name="car_button_saved_next_connection">已儲存。下次連線時，CarPlay 會顯示新的圖示和名稱。</string>
+    <string name="settings_car_button_app_title">此圖示開啟的應用程式</string>
+    <string name="settings_car_button_app_home">車機主畫面</string>
+    <string name="settings_car_button_app_summary">選擇一個已安裝在車機上的應用程式。CarPlay 中的車輛圖示會使用該應用程式的圖示和名稱，點選後即可離開 CarPlay 並開啟該應用程式。</string>
+    <string name="settings_car_button_app_ask">詢問：應用程式或主畫面</string>
+    <string name="settings_car_button_app_ask_description">CarPlay 只能顯示一個車輛圖示。開啟後，點選圖示時可選擇開啟應用程式或車機主畫面。</string>
     <string name="settings_car_brand_title">車標品牌</string>
     <string name="settings_car_brand_summary">選擇 CarPlay 在應用程式清單中顯示的比亞迪車標。僅當名稱仍為預設或車標名稱時才一併更新；選擇車標會取代自訂圖片。</string>
     <string name="settings_car_brand_default">預設（BYD）</string>

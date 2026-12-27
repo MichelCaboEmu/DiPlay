@@ -78,6 +78,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -107,6 +108,7 @@ import com.shilapi.xcertplay.media.CarPlayTouchMapper
 import com.shilapi.xcertplay.media.CarPlayVideoLayout
 import com.shilapi.xcertplay.media.MediaAudioBuffer
 import com.shilapi.xcertplay.network.CarPlayVpnService
+import com.shilapi.xcertplay.orchestration.CarButtonApp
 import com.shilapi.xcertplay.orchestration.CarPlayController
 import com.shilapi.xcertplay.orchestration.CarPlayRuntimeConfig
 import com.shilapi.xcertplay.network.WirelessStartupFailure
@@ -5787,9 +5789,30 @@ open class CarPlayHostActivity : ComponentActivity() {
             audioCaptureDirectory = audioCaptureDirectory(),
         )
 
+    private var carButtonChoice: AlertDialog? = null
+
+    private fun showCarButtonChoice() {
+        if (isFinishing || isDestroyed || carButtonChoice?.isShowing == true) return
+        val log: (String) -> Unit = { Log.w("DiPlay-CarButton", it) }
+        val app = CarButtonApp.load(this)?.let { CarButtonApps.find(this, it) }
+            ?: return CarButtonApp.openHome(this, log)
+        carButtonChoice = appDialogBuilder()
+            .setItems(arrayOf(app.label, getString(R.string.settings_car_button_app_home))) { _, index ->
+                if (index == 0) CarButtonApp.open(this, log) else CarButtonApp.openHome(this, log)
+            }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
+    }
+
     private fun createSessionListener(controllerGeneration: Int): AirPlaySessionListener =
         object : AirPlaySessionListener {
             private val diagnosticLog = sessionLog
+
+            override fun onHostUiChoiceRequested(session: AirPlaySession): Boolean {
+                if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
+                runOnUiThread { showCarButtonChoice() }
+                return true
+            }
 
             override fun onCornerMask(session: AirPlaySession, png: ByteArray, displayWidth: Int) {
                 runOnUiThread {

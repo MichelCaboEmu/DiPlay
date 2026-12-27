@@ -739,11 +739,11 @@ class AdaptiveSettingsUiTest {
         // The title sits inside the text column, which sits inside the icon preview row.
         val preview = iconTitle.parent.parent as LinearLayout
         val card = preview.parent as LinearLayout
-        // The first button after the preview is now the "Car brand badge · …" row.
+        // The first button after the preview is the "App this icon opens · …" row.
         val firstButton = (card.indexOfChild(preview) + 1 until card.childCount)
             .map { card.getChildAt(it) }.first { it is android.widget.Button } as android.widget.Button
         assertTrue(
-            firstButton.text.startsWith(screen.getString(R.string.settings_car_brand_title)),
+            firstButton.text.startsWith(screen.getString(R.string.settings_car_button_app_title)),
         )
 
         // The gap between the preview row and its button is carried by the preview row.

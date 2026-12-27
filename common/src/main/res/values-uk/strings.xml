@@ -773,6 +773,11 @@
     <string name="car_button_name">Назва</string>
     <string name="car_button_description">CarPlay показує цей значок і назву у списку застосунків. Натисніть його, щоб повернутися на екран автомобіля. Зміни застосуються під час наступного підключення CarPlay.</string>
     <string name="car_button_saved_next_connection">Збережено. CarPlay покаже новий значок і назву під час наступного підключення.</string>
+    <string name="settings_car_button_app_title">Застосунок для цього значка</string>
+    <string name="settings_car_button_app_home">Головний екран автомобіля</string>
+    <string name="settings_car_button_app_summary">Виберіть застосунок, установлений на магнітолі. Значок автомобіля в CarPlay отримає його зображення й назву, а натискання закриє екран CarPlay і відкриє застосунок.</string>
+    <string name="settings_car_button_app_ask">Запитувати: застосунок чи головний екран</string>
+    <string name="settings_car_button_app_ask_description">CarPlay допускає лише один значок автомобіля. З цим параметром після натискання можна вибрати застосунок або головний екран автомобіля.</string>
     <string name="settings_car_brand_title">Значок бренду</string>
     <string name="settings_car_brand_summary">Виберіть значок лінійки BYD, який CarPlay показує в списку застосунків. Назва оновлюється, лише якщо вона типова або збігається з назвою значка. Вибір значка замінює користувацьке зображення.</string>
     <string name="settings_car_brand_default">Типово (BYD)</string>

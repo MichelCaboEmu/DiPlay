@@ -820,6 +820,11 @@
     <string name="car_button_name">Ad</string>
     <string name="car_button_description">CarPlay bu simgeyi ve adı uygulama listesinde gösterir. Aracın kendi ekranına dönmek için dokunun. Değişiklikler CarPlay\'in bir sonraki bağlanışında geçerli olur.</string>
     <string name="car_button_saved_next_connection">Kaydedildi. CarPlay bir sonraki bağlanışında yeni simgeyi ve adı gösterecektir.</string>
+    <string name="settings_car_button_app_title">Bu simgenin açtığı uygulama</string>
+    <string name="settings_car_button_app_home">Aracın ana ekranı</string>
+    <string name="settings_car_button_app_summary">Bu ünitede yüklü bir uygulama seçin. CarPlay\'deki araç simgesi onun simgesini ve adını alır; dokununca CarPlay\'den çıkılır ve uygulama açılır.</string>
+    <string name="settings_car_button_app_ask">Sor: uygulama veya ana ekran</string>
+    <string name="settings_car_button_app_ask_description">CarPlay yalnızca bir araç simgesi kabul eder. Bu açıkken simgeye dokununca uygulama ile aracın ana ekranı arasında seçim yaparsınız.</string>
     <string name="settings_car_brand_title">Marka amblemi</string>
     <string name="settings_car_brand_summary">CarPlay uygulama listesinde gösterilecek BYD serisi amblemini seçin. Ad yalnızca varsayılan veya bir amblem adı olduğunda güncellenir. Amblem seçmek özel görüntünün yerini alır.</string>
     <string name="settings_car_brand_default">Varsayılan (BYD)</string>

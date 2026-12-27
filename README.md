@@ -1,3 +1,7 @@
+> **Version modifiée de [DiPlay](https://github.com/shihabal3amri/DiPlay) 0.2.23** (décembre 2026, GPL-3.0), non officielle.
+> Elle ajoute un choix dans **Réglages → Véhicule → Bouton voiture dans CarPlay** : l’icône de la voiture prend l’image et le nom d’une application installée sur l’autoradio, et l’ouvre.
+> Elle s’installe à côté de DiPlay (`com.habitacle.diplay`). Le code source ne contient pas la clé d’authentification CarPlay : voir [docs/BUILD.md](docs/BUILD.md#authentication-for-source-builds).
+
 # DiPlay
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [Français](README.fr.md)

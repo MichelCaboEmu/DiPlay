@@ -834,6 +834,11 @@
     <string name="car_button_name">Nome</string>
     <string name="car_button_description">CarPlay mostra questa icona e questo nome nel suo elenco di app. Toccala per tornare alla schermata dell’auto. Le modifiche si applicano alla prossima connessione di CarPlay.</string>
     <string name="car_button_saved_next_connection">Salvato. CarPlay mostrerà la nuova icona e il nuovo nome alla prossima connessione.</string>
+    <string name="settings_car_button_app_title">App aperta da questa icona</string>
+    <string name="settings_car_button_app_home">Schermata Home dell’auto</string>
+    <string name="settings_car_button_app_summary">Scegli un’app installata su questa unità. L’icona dell’auto in CarPlay ne prende immagine e nome; toccandola si esce da CarPlay e si apre l’app.</string>
+    <string name="settings_car_button_app_ask">Chiedi: app o schermata Home</string>
+    <string name="settings_car_button_app_ask_description">CarPlay accetta una sola icona dell’auto. Con questa opzione, toccandola puoi scegliere tra l’app e la schermata Home dell’auto.</string>
     <string name="settings_car_brand_title">Logo del marchio</string>
     <string name="settings_car_brand_summary">Scegli il logo della serie BYD che CarPlay mostra nell’elenco app. Il nome viene aggiornato solo se resta quello predefinito o il nome di un logo. La scelta di un logo sostituisce l’immagine personalizzata.</string>
     <string name="settings_car_brand_default">Predefinito (BYD)</string>

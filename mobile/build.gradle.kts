@@ -14,11 +14,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.shihab.diplay"
+        applicationId = "com.habitacle.diplay"
         minSdk = 24
         targetSdk = 37
-        versionCode = 42
-        versionName = "0.2.23"
+        versionCode = 1
+        versionName = "0.2.23-perso1"
 
     }
 

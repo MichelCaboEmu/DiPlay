@@ -1128,6 +1128,11 @@
     <string name="video_off_gear_unreadable">Không thể phát video trên màn hình xe: DiPlay không đọc được số.</string>
     <string name="video_gear_no_reply">ADB của hệ thống giải trí không phản hồi khi đọc số.</string>
     <string name="settings_usb_charging_medium">Trung bình (1 A)</string>
+    <string name="settings_car_button_app_title">Ứng dụng mở bằng biểu tượng này</string>
+    <string name="settings_car_button_app_home">Màn hình chính của xe</string>
+    <string name="settings_car_button_app_summary">Chọn một ứng dụng đã cài trên màn hình xe. Biểu tượng xe trong CarPlay sẽ dùng hình và tên của ứng dụng đó; nhấn vào sẽ rời CarPlay và mở ứng dụng.</string>
+    <string name="settings_car_button_app_ask">Hỏi: ứng dụng hay màn hình chính</string>
+    <string name="settings_car_button_app_ask_description">CarPlay chỉ có chỗ cho một biểu tượng xe. Khi bật, nhấn vào đó để chọn giữa ứng dụng và màn hình chính của xe.</string>
     <string name="settings_car_brand_title">Huy hiệu thương hiệu xe</string>
     <string name="settings_car_brand_summary">Chọn huy hiệu dòng xe BYD mà CarPlay hiển thị trong danh sách ứng dụng. Tên chỉ được cập nhật khi vẫn là tên mặc định hoặc tên huy hiệu. Chọn một huy hiệu sẽ thay thế ảnh tùy chỉnh.</string>
     <string name="settings_car_brand_default">Mặc định (BYD)</string>

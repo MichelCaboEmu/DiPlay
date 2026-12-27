@@ -90,6 +90,7 @@ import com.shilapi.xcertplay.network.HotspotCredentials
 import com.shilapi.xcertplay.network.WifiChannelRanker
 import com.shilapi.xcertplay.network.WifiDirectSupport
 import com.shilapi.xcertplay.network.WifiP2pChannels
+import com.shilapi.xcertplay.orchestration.CarButtonApp
 import com.shilapi.xcertplay.orchestration.ManualHotspotProvisioning
 import com.shilapi.xcertplay.orchestration.ManualHotspotSecurity
 import com.shilapi.xcertplay.orchestration.ManualHotspotValidation
@@ -6593,6 +6594,15 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         ).apply { setPadding(0, dp(6), 0, 0) })
         preview.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
         parent.addView(preview)
+        val app = CarButtonApp.load(this)?.let { CarButtonApps.find(this, it) }
+        parent.addView(button("${getString(R.string.settings_car_button_app_title)} · ${app?.label ?: getString(R.string.settings_car_button_app_home)}", false) {
+            loadCarButtonApps()
+        }, settingsButtonLayout())
+        parent.addView(choiceNote(getString(R.string.settings_car_button_app_summary)))
+        if (app != null) toggle(parent, getString(R.string.settings_car_button_app_ask),
+            getString(R.string.settings_car_button_app_ask_description), CarButtonApp.asksFirst(this)) {
+            CarButtonApp.saveAsksFirst(this, it)
+        }
         // Brand badge row sits above "Choose image" so the preset picks the badge before a custom image.
         val brandTitle = getString(R.string.settings_car_brand_title)
         parent.addView(button("$brandTitle · ${getString(badge.labelRes)}", false) {
@@ -6619,17 +6629,69 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 carButtonSaved()
             }
         }, settingsButtonLayout())
-        if (custom != null || badge != CarBrandBadge.DEFAULT ||
+        if (app != null || custom != null || badge != CarBrandBadge.DEFAULT ||
             name != AirPlayPersistence.DEFAULT_OEM_LABEL
         ) parent.addView(
             button(getString(R.string.settings_car_brand_reset), false) {
                 AirPlayPersistence.clearCustomAirPlayIcon(this)
                 AirPlayPersistence.saveCarBrand(this, CarBrandBadge.DEFAULT.key)
                 AirPlayPersistence.saveOemLabel(this, AirPlayPersistence.DEFAULT_OEM_LABEL)
+                CarButtonApp.save(this, null)
                 refreshCarButton()
                 carButtonSaved()
             }, settingsButtonLayout())
-        parent.addView(label(getString(R.string.car_button_description), 14, MUTED))
+        if (app == null) parent.addView(label(getString(R.string.car_button_description), 14, MUTED))
+    }
+
+    private fun loadCarButtonApps() {
+        Thread({
+            val apps = runCatching { CarButtonApps.installed(applicationContext) }.getOrDefault(emptyList())
+            runOnUiThread { if (!isFinishing && !isDestroyed) showCarButtonAppPicker(apps) }
+        }, "car-button-apps").start()
+    }
+
+    private fun showCarButtonAppPicker(apps: List<InstalledApp>) {
+        // The home screen comes first, then the apps.
+        val rows = listOf<InstalledApp?>(null) + apps
+        appDialogBuilder().setTitle(getString(R.string.settings_car_button_app_title))
+            .setAdapter(carButtonAppAdapter(rows)) { _, index -> useCarButtonApp(rows[index]) }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
+    }
+
+    /** The car button takes the app's icon and name; the home screen gives it the brand badge back. */
+    private fun useCarButtonApp(app: InstalledApp?) {
+        if (app?.component == CarButtonApp.load(this)) return
+        CarButtonApp.save(this, app?.component)
+        if (app == null) {
+            AirPlayPersistence.clearCustomAirPlayIcon(this)
+            AirPlayPersistence.saveOemLabel(this, badgeName(CarBrandBadge.fromKey(AirPlayPersistence.loadCarBrand(this))))
+        } else {
+            runCatching { AirPlayPersistence.saveCustomAirPlayIcon(this, CarButtonApps.carPlayIcon(app.icon(this))) }
+                .onFailure { AirPlayPersistence.clearCustomAirPlayIcon(this) }
+            AirPlayPersistence.saveOemLabel(this, app.label)
+        }
+        refreshCarButton()
+        carButtonSaved()
+    }
+
+    private fun carButtonAppAdapter(rows: List<InstalledApp?>): ListAdapter = object : ArrayAdapter<InstalledApp?>(
+        appDialogContext(), android.R.layout.simple_list_item_1, android.R.id.text1, rows,
+    ) {
+        private val icons = HashMap<Int, android.graphics.drawable.Drawable?>()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val view = super.getView(position, convertView, parent) as TextView
+            val app = getItem(position)
+            view.text = app?.label ?: getString(R.string.settings_car_button_app_home)
+            val icon = icons.getOrPut(position) {
+                runCatching { app?.icon(context) ?: getDrawable(R.drawable.ic_dp_home) }.getOrNull()
+                    ?.apply { setBounds(0, 0, dp(36), dp(36)) }
+            }
+            view.setCompoundDrawablesRelative(icon, null, null, null)
+            view.compoundDrawablePadding = dp(16)
+            return view
+        }
     }
 
     private fun showCarBrandPicker(current: CarBrandBadge) {

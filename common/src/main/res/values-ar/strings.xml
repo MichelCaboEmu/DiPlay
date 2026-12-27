@@ -757,6 +757,11 @@
     <string name="car_button_name">الاسم</string>
     <string name="car_button_description">يعرض CarPlay هذه الأيقونة وهذا الاسم في قائمة التطبيقات. اضغط عليها للعودة إلى شاشة السيارة. تُطبَّق التغييرات عند اتصال CarPlay في المرة القادمة.</string>
     <string name="car_button_saved_next_connection">تم الحفظ. سيعرض CarPlay الأيقونة والاسم الجديدين عند اتصاله في المرة القادمة.</string>
+    <string name="settings_car_button_app_title">التطبيق الذي تفتحه هذه الأيقونة</string>
+    <string name="settings_car_button_app_home">الشاشة الرئيسية للسيارة</string>
+    <string name="settings_car_button_app_summary">اختر تطبيقًا مثبتًا على شاشة السيارة. تأخذ أيقونة السيارة في CarPlay صورته واسمه، والضغط عليها يخرج من CarPlay ويفتح التطبيق.</string>
+    <string name="settings_car_button_app_ask">السؤال: التطبيق أم الشاشة الرئيسية</string>
+    <string name="settings_car_button_app_ask_description">يتسع CarPlay لأيقونة سيارة واحدة فقط. عند التفعيل، يتيح لك الضغط عليها الاختيار بين التطبيق والشاشة الرئيسية للسيارة.</string>
     <string name="settings_car_brand_title">شعار العلامة التجارية</string>
     <string name="settings_car_brand_summary">اختر شعار سلسلة BYD الذي يعرضه CarPlay في قائمة التطبيقات. يُحدَّث الاسم فقط عندما يظل الافتراضي أو اسم شعار. اختيار شعار يستبدل أي صورة مخصصة.</string>
     <string name="settings_car_brand_default">افتراضي (BYD)</string>

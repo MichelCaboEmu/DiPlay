@@ -861,6 +861,11 @@
     <string name="car_button_description">CarPlay shows this icon and name in its app list. Tap it to return to the car\'s own screen. Changes apply the next time CarPlay connects.</string>
     <string name="car_button_saved_next_connection">Saved. CarPlay shows the new icon and name the next time it connects.</string>
     <string name="this_head_unit_has_no_image_picker">This head unit has no image picker.</string>
+    <string name="settings_car_button_app_title">App this icon opens</string>
+    <string name="settings_car_button_app_home">Car\'s home screen</string>
+    <string name="settings_car_button_app_summary">Choose an app installed on this head unit. The car icon in CarPlay takes its icon and name, and a tap leaves CarPlay and opens the app.</string>
+    <string name="settings_car_button_app_ask">Ask: app or home screen</string>
+    <string name="settings_car_button_app_ask_description">CarPlay has room for one car icon. With this on, a tap on it lets you choose between the app and the car\'s home screen.</string>
     <string name="settings_car_brand_title">Car brand badge</string>
     <string name="settings_car_brand_summary">Picks the BYD-series badge CarPlay shows in its app list. The name is only updated when it is still the default or a badge name. Choosing a badge replaces a custom image.</string>
     <string name="settings_car_brand_default">Default (BYD)</string>

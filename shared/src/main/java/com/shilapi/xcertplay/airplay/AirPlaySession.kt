@@ -44,6 +44,8 @@ interface AirPlaySessionListener {
     fun onTransportError(message: String) {}
     fun onDeviceInfo(session: AirPlaySession, info: AirPlayDeviceInfo) {}
     fun onHostUiRequested(session: AirPlaySession) {}
+    /** Offers the car button's app and the home screen; false when no CarPlay screen is open to ask on. */
+    fun onHostUiChoiceRequested(session: AirPlaySession): Boolean = false
     fun onCommand(session: AirPlaySession, type: String, params: Map<String, Any?>) {}
     /** Video in car: a playback message on a remote control session (X-Apple-StreamID). */
     fun onRemoteControlMessage(session: AirPlaySession, streamId: Long, message: Map<String, Any?>) {}

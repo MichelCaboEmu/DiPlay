@@ -853,6 +853,11 @@
     <string name="car_button_description">CarPlay affiche cette icône et ce nom dans sa liste d’apps. Touchez-le pour revenir à l’écran propre à la voiture. Les changements s’appliquent à la prochaine connexion de CarPlay.</string>
     <string name="car_button_saved_next_connection">Enregistré. CarPlay affichera la nouvelle icône et le nouveau nom à sa prochaine connexion.</string>
     <string name="this_head_unit_has_no_image_picker">Cet autoradio n’a pas de sélecteur d’images.</string>
+    <string name="settings_car_button_app_title">App ouverte par cette icône</string>
+    <string name="settings_car_button_app_home">Écran d’accueil de la voiture</string>
+    <string name="settings_car_button_app_summary">Choisissez une app installée sur l’autoradio. L’icône de la voiture dans CarPlay prend son image et son nom, et la toucher quitte CarPlay et ouvre l’app.</string>
+    <string name="settings_car_button_app_ask">Demander : app ou écran d’accueil</string>
+    <string name="settings_car_button_app_ask_description">CarPlay n’accepte qu’une seule icône de voiture. Avec cette option, la toucher permet de choisir entre l’app et l’écran d’accueil de la voiture.</string>
     <string name="settings_car_brand_title">Badge de la marque</string>
     <string name="settings_car_brand_summary">Choisit le badge de la gamme BYD que CarPlay affiche dans sa liste d’apps. Le nom n’est modifié que s’il est encore celui par défaut ou celui d’un badge. Choisir un badge remplace une image personnalisée.</string>
     <string name="settings_car_brand_default">Par défaut (BYD)</string>
