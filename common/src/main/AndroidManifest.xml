@@ -24,6 +24,7 @@
         <package android:name="com.byd.carsettings" />
         <!-- Opt-in (#1450): Android's own Bluetooth player, asked to take audio focus back. -->
         <package android:name="com.android.bluetooth" />
+        <package android:name="com.spotify.music" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
@@ -73,6 +74,17 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Spotify's sign-in page returns here; the address holds the package name, so each build has its own. -->
+        <activity android:name="com.shilapi.xcertplay.spotify.SpotifyLoginActivity"
+            android:exported="true" android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${applicationId}" android:host="spotify" />
             </intent-filter>
         </activity>
         <service android:name="com.shilapi.xcertplay.DiPlaySessionService"

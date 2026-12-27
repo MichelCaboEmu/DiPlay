@@ -91,6 +91,8 @@ import com.shilapi.xcertplay.network.WifiChannelRanker
 import com.shilapi.xcertplay.network.WifiDirectSupport
 import com.shilapi.xcertplay.network.WifiP2pChannels
 import com.shilapi.xcertplay.orchestration.CarButtonApp
+import com.shilapi.xcertplay.spotify.SpotifyAccount
+import com.shilapi.xcertplay.spotify.SpotifyPhone
 import com.shilapi.xcertplay.orchestration.ManualHotspotProvisioning
 import com.shilapi.xcertplay.orchestration.ManualHotspotSecurity
 import com.shilapi.xcertplay.orchestration.ManualHotspotValidation
@@ -6595,6 +6597,27 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         preview.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
         parent.addView(preview)
         val app = CarButtonApp.load(this)?.let { CarButtonApps.find(this, it) }
+        toggle(parent, getString(R.string.car_icon_replace), getString(R.string.car_icon_replace_description),
+            CarButtonApp.load(this) != null) { on ->
+            if (on && CarButtonApp.chosen(this) == null) {
+                // The icon is replaced once an app is picked; until then the switch goes back.
+                refreshCarButton()
+                loadCarButtonApps()
+            } else {
+                CarButtonApp.saveReplaces(this, on)
+                if (on) CarButtonApp.saveOpensSpotify(this, false)
+                applyCarIcon()
+            }
+        }
+        val spotify = CarButtonApp.opensSpotify(this)
+        toggle(parent, getString(R.string.car_spotify_title), getString(R.string.car_spotify_description), spotify) { on ->
+            CarButtonApp.saveOpensSpotify(this, on)
+            applyCarIcon()
+        }
+        if (spotify) {
+            spotifyControls(parent)
+            return
+        }
         parent.addView(button("${getString(R.string.settings_car_button_app_title)} · ${app?.label ?: getString(R.string.settings_car_button_app_home)}", false) {
             loadCarButtonApps()
         }, settingsButtonLayout())
@@ -6663,16 +6686,57 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     private fun useCarButtonApp(app: InstalledApp?) {
         if (app?.component == CarButtonApp.load(this)) return
         CarButtonApp.save(this, app?.component)
-        if (app == null) {
-            AirPlayPersistence.clearCustomAirPlayIcon(this)
-            AirPlayPersistence.saveOemLabel(this, badgeName(CarBrandBadge.fromKey(AirPlayPersistence.loadCarBrand(this))))
-        } else {
-            runCatching { AirPlayPersistence.saveCustomAirPlayIcon(this, CarButtonApps.carPlayIcon(app.icon(this))) }
-                .onFailure { AirPlayPersistence.clearCustomAirPlayIcon(this) }
-            AirPlayPersistence.saveOemLabel(this, app.label)
-        }
+        CarButtonApp.saveReplaces(this, true)
+        CarButtonApp.saveOpensSpotify(this, false)
+        applyCarIcon()
+    }
+
+    /** Gives CarPlay's car icon the picture and name of what it opens now. */
+    private fun applyCarIcon() {
+        val app = CarButtonApp.load(this)?.let { CarButtonApps.find(this, it) }
+        val icon = runCatching {
+            when {
+                CarButtonApp.opensSpotify(this) -> SpotifyPhone.icon(AirPlayIconSizing.MAX_PIXELS)
+                app != null -> CarButtonApps.carPlayIcon(app.icon(this))
+                else -> null
+            }
+        }.getOrNull()
+        runCatching { AirPlayPersistence.saveCustomAirPlayIcon(this, requireNotNull(icon)) }
+            .onFailure { AirPlayPersistence.clearCustomAirPlayIcon(this) }
+        AirPlayPersistence.saveOemLabel(this, when {
+            CarButtonApp.opensSpotify(this) -> "Spotify"
+            app != null -> app.label
+            else -> badgeName(CarBrandBadge.fromKey(AirPlayPersistence.loadCarBrand(this)))
+        })
         refreshCarButton()
         carButtonSaved()
+    }
+
+    private fun spotifyControls(parent: LinearLayout) {
+        val account = SpotifyAccount(this)
+        fun signIn() {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, account.signInUri())) }
+                .onFailure { toast(getString(R.string.car_spotify_no_browser)) }
+        }
+        fun askClient(then: () -> Unit) = textInput(getString(R.string.car_spotify_client), account.clientId, secret = false) {
+            account.clientId = it
+            refreshCarButton()
+            if (account.clientId.isNotEmpty()) then()
+        }
+        parent.addView(button("${getString(R.string.car_spotify_client)} · ${account.clientId.ifEmpty { "–" }}", false) { askClient {} }, settingsButtonLayout())
+        parent.addView(choiceNote(getString(R.string.car_spotify_client_hint, account.redirectUri)))
+        if (account.signedIn) parent.addView(button(getString(R.string.car_spotify_sign_out), false) {
+            account.signOut()
+            refreshCarButton()
+        }, settingsButtonLayout())
+        else parent.addView(button(getString(R.string.car_spotify_sign_in), true) {
+            if (account.clientId.isEmpty()) askClient(::signIn) else signIn()
+        }, settingsButtonLayout())
+        if (CarPlayOverlaySettings.adjusted(this)) parent.addView(button(getString(R.string.car_overlay_adjust_again), false) {
+            CarPlayOverlaySettings.saveAdjusted(this, false)
+            toast(getString(R.string.car_overlay_adjust_next))
+            refreshCarButton()
+        }, settingsButtonLayout())
     }
 
     // Labels, not the rows themselves: ArrayAdapter fails on the null row of the home screen.

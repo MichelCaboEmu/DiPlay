@@ -78,6 +78,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
@@ -658,6 +659,28 @@ open class CarPlayHostActivity : ComponentActivity() {
             .resources
     }
     private var darkMode = false
+        set(value) { field = value; spotifyNight.value = value }
+    private val spotifyNight = androidx.compose.runtime.mutableStateOf(false)
+    private var spotifyOverlay: CarPlayOverlay? = null
+    private var spotifyModel: com.shilapi.xcertplay.spotify.SpotifyModel? = null
+    private var spotifySignedIn = androidx.compose.runtime.mutableStateOf(false)
+    /** Spotify is in the side panel, next to CarPlay. */
+    private val spotifyBeside = androidx.compose.runtime.mutableStateOf(false)
+    private var lastCarPlayTouch = 0f to 0f
+    /** CarPlay shows calls and Siri on its own screen, so nothing may cover them. */
+    private val spotifyCallWatch = object : Runnable {
+        override fun run() {
+            if (spotifyOverlay?.shown != true) return
+            val voice = spotifyVoice()
+            // Opened during a call, Spotify stays; only a call or Siri that starts now closes it.
+            if (voice && !spotifyVoiceBefore) return closeSpotify()
+            spotifyVoiceBefore = voice
+            mainHandler.postDelayed(this, 400)
+        }
+    }
+    private var spotifyVoiceBefore = false
+    private fun spotifyVoice() = com.shilapi.xcertplay.hud.BydNavigationOutputs.carPlayCall() != null ||
+        sink?.hasPriorityVoiceAudio() == true
     private var appNight = true
     private var hostAppearanceResumed = false
     private var callPopupSessionReady = false
@@ -1025,6 +1048,8 @@ open class CarPlayHostActivity : ComponentActivity() {
                         closePicturePanel()
                     } else if (menuOpen) {
                         if (safeAreaEditorActive) closeSafeAreaEditor() else leaveSettingsMenu()
+                    } else if (spotifyOverlay?.shown == true) {
+                        if (spotifyModel?.back() != true) closeSpotify()
                     } else {
                         showDiPlayHome()
                     }
@@ -1325,6 +1350,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (spotifyOverlay?.shown == true || spotifyShownBeside()) showSpotifyContents()
         isActivityStarted = true
         // CarPlay came on screen, new or reused (a USB attach brings back the open screen): a question
         // covered earlier in DiPlay must not start wireless later.
@@ -2032,6 +2058,7 @@ open class CarPlayHostActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        spotifyModel?.hidden()
         fpsCounter?.stop()
         closePicturePanel()
         // The controller, USB/iAP2 link, and VPN attachment intentionally outlive the UI.
@@ -2137,6 +2164,7 @@ open class CarPlayHostActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        spotifyModel?.hidden()
         // A forwarded screen set nothing up, and must not clear what the open screen registered.
         if (forwarded) {
             super.onDestroy()
@@ -2228,6 +2256,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             root.addView(overlay, FrameLayout.LayoutParams(-1, -1))
         }
         root.addView(gestureLayer, FrameLayout.LayoutParams(-1, -1))
+        spotifyOverlay = CarPlayOverlay(this, ::closeSpotify).also { root.addView(it, FrameLayout.LayoutParams(0, 0)) }
         // Measure the preparation content naturally, then fit it inside the safe viewport.
         val viewport = object : FrameLayout(this) {
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -2481,7 +2510,9 @@ open class CarPlayHostActivity : ComponentActivity() {
         val compose = androidx.compose.ui.platform.ComposeView(this).apply {
             setViewViewTreeOwners()
             setContent {
-                sidePanelTilePalette.value?.let { com.shilapi.xcertplay.panel.SidePanelPanel(model, it) }
+                val spotify = spotifyModel
+                if (spotifyBeside.value && spotify != null) SpotifyContents(spotify, over = false)
+                else sidePanelTilePalette.value?.let { com.shilapi.xcertplay.panel.SidePanelPanel(model, it) }
             }
         }
         sidePanelModel = model
@@ -3008,7 +3039,11 @@ open class CarPlayHostActivity : ComponentActivity() {
         if (!sendSidePanelArea(show)) {
             mainHandler.postDelayed(sidePanelAreaRetry, sidePanelRetryDelay(0))
         }
+        // Without its own setting, the panel exists for Spotify only.
+        if (show && !SidePanelSettings.enabled(this)) spotifyBeside.value = true
         sidePanelShown = show
+        if (show && spotifyBeside.value) showSpotifyContents()
+        if (!show && spotifyBeside.value) { spotifyBeside.value = false; if (spotifyOverlay?.shown != true) spotifyModel?.hidden() }
         sidePanel?.visibility = if (show) View.VISIBLE else View.GONE
         if (show) {
             sidePanelOpenSplit = isMultiWindowActive()
@@ -3029,6 +3064,7 @@ open class CarPlayHostActivity : ComponentActivity() {
     private fun resetSidePanel() {
         mainHandler.removeCallbacks(sidePanelAreaRetry)
         sidePanelShown = false
+        if (spotifyBeside.value) { spotifyBeside.value = false; if (spotifyOverlay?.shown != true) spotifyModel?.hidden() }
         sidePanel?.visibility = View.GONE
         mainHandler.removeCallbacks(sidePanelTick)
         sidePanelModel?.closed()
@@ -5373,7 +5409,10 @@ open class CarPlayHostActivity : ComponentActivity() {
         val inSplitScreen = isMultiWindowActive()
         displayTransitions = DisplayTransitionSettings.enabled(this)
         if (displayTransitions) appendLog("Display transitions (experimental) on: waiting screen, split sizes, window-change still")
-        val dock = CarPlayDock.load(this).also { sessionDock = it }
+        // Several areas make the iPhone move an automatic dock to the bottom, where Spotify would not expect it.
+        val dock = CarPlayDock.load(this).let {
+            if (it == CarPlayDock.AUTOMATIC && CarButtonApp.opensSpotify(this) && !SidePanelSettings.enabled(this)) CarPlayDock.DRIVER_SIDE else it
+        }.also { sessionDock = it }
         // The whole screen and CarPlay's full window in each orientation: the system bars take their
         // place in both, so a remembered split window is sized against the window of its orientation.
         val screen = android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }
@@ -5423,7 +5462,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             CarPlayViewAreas.build(display.widthPixels, display.heightPixels, listOf(
                 CarPlayViewAreas.Screen(display.widthPixels, display.heightPixels, portrait = display.heightPixels > display.widthPixels),
             ), dock, splitWindow, startPortrait = display.heightPixels > display.widthPixels,
-                sidePanel = SidePanelSettings.enabled(this), rightHandDrive = rightHandDrive,
+                sidePanel = SidePanelSettings.enabled(this) || CarButtonApp.opensSpotify(this), rightHandDrive = rightHandDrive,
                 splitWindowHistory = splitHistory)
         } else {
             val (landscape, portrait) = CarPlayRotation.turningAreas(square, size.width, size.height,
@@ -5431,7 +5470,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             CarPlayViewAreas.build(square, square, listOf(
                 CarPlayViewAreas.Screen(landscape.first, landscape.second, portrait = false),
                 CarPlayViewAreas.Screen(portrait.first, portrait.second, portrait = true),
-            ), dock, splitWindow, startPortrait = size.height > size.width, sidePanel = SidePanelSettings.enabled(this),
+            ), dock, splitWindow, startPortrait = size.height > size.width, sidePanel = SidePanelSettings.enabled(this) || CarButtonApp.opensSpotify(this),
                 rightHandDrive = rightHandDrive, splitWindowHistory = splitHistory)
         }
         pendingViewAreas = viewAreas
@@ -5791,6 +5830,122 @@ open class CarPlayHostActivity : ComponentActivity() {
             audioCaptureDirectory = audioCaptureDirectory(),
         )
 
+    private fun spotifyShownBeside() = sidePanelShown && spotifyBeside.value
+
+    private fun openSpotify() {
+        val overlay = spotifyOverlay ?: return
+        val view = videoView ?: return
+        if (isFinishing || isDestroyed || !CarButtonApp.opensSpotify(this)) return
+        // Tapping the icon while Spotify is beside CarPlay gives it the whole screen.
+        if (sidePanelShown) showSidePanel(false)
+        ensureSpotifyModel()
+        if (overlay.childCount == 0) overlay.addView(androidx.compose.ui.platform.ComposeView(this).apply {
+            setViewViewTreeOwners()
+            setContent { spotifyModel?.let { SpotifyContents(it, over = true) } }
+        }, FrameLayout.LayoutParams(-1, -1))
+        spotifyAdjusting.value = !CarPlayOverlaySettings.adjusted(this)
+        placeSpotify(view.width, view.height)
+        overlay.open(lastCarPlayTouch.first, lastCarPlayTouch.second)
+        showSpotifyContents()
+        spotifyVoiceBefore = spotifyVoice()
+        mainHandler.removeCallbacks(spotifyCallWatch)
+        mainHandler.postDelayed(spotifyCallWatch, 400)
+    }
+
+    private fun closeSpotify() {
+        if (spotifyOverlay?.shown != true) return
+        spotifyOverlay?.close()
+        currentFocus?.let {
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(it.windowToken, 0)
+        }
+        if (!spotifyShownBeside()) spotifyModel?.hidden()
+    }
+
+    /** Switches between Spotify on the whole screen and beside CarPlay, which then lays its own app out narrower. */
+    private fun splitSpotify() {
+        if (spotifyShownBeside()) { openSpotify(); return }
+        spotifyBeside.value = true
+        showSidePanel(true)
+        if (sidePanelShown) closeSpotify() else spotifyBeside.value = false
+    }
+
+    private fun ensureSpotifyModel() {
+        if (spotifyModel != null) return
+        val account = com.shilapi.xcertplay.spotify.SpotifyAccount(applicationContext)
+        val client = com.shilapi.xcertplay.spotify.SpotifyClient(account::accessToken).apply { preferredDevice = account.device }
+        spotifyModel = com.shilapi.xcertplay.spotify.SpotifyModel(client, lifecycleScope) { account.device = it }
+            .apply { likedTitle = getString(R.string.car_spotify_liked) }
+    }
+
+    private fun showSpotifyContents() {
+        ensureSpotifyModel()
+        videoView?.let { placeSpotify(it.width, it.height) }
+        // Signing in or out happens on DiPlay's settings page, meanwhile this screen was away.
+        spotifySignedIn.value = com.shilapi.xcertplay.spotify.SpotifyAccount(this).signedIn
+        spotifyNight.value = darkMode
+        if (spotifySignedIn.value) spotifyModel?.shown()
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun SpotifyContents(model: com.shilapi.xcertplay.spotify.SpotifyModel, over: Boolean) {
+        val place = spotifyPlace.value
+        com.shilapi.xcertplay.spotify.SpotifyScreen(
+            model = model,
+            night = spotifyNight.value,
+            pointPixels = place.pointPixels,
+            dock = if (over) place.edge else null,
+            signedIn = spotifySignedIn.value,
+            openSettings = { startActivity(Intent(this, DiPlayActivity::class.java).putExtra("page", "settings")) },
+            wakePhone = {
+                val woken = com.shilapi.xcertplay.spotify.SpotifyPhone.wakeHeadUnitApp(this) ||
+                    controller?.sendMediaButton(com.shilapi.xcertplay.airplay.CarPlayMediaButton.PLAY) == true
+                appendLog("Spotify: player woken=$woken")
+            },
+            split = if (sessionDisplay?.viewAreas?.sidePanel() != null) ::splitSpotify else null,
+            adjust = if (over && spotifyAdjusting.value) ::adjustSpotify else null,
+        )
+    }
+
+    private class SpotifyPlace(val pointPixels: Float, val edge: Int)
+    private val spotifyPlace = androidx.compose.runtime.mutableStateOf(SpotifyPlace(2f, Gravity.LEFT))
+    private val spotifyAdjusting = androidx.compose.runtime.mutableStateOf(false)
+
+    private fun adjustSpotify(change: com.shilapi.xcertplay.spotify.DockChange) {
+        val view = videoView ?: return
+        val shortSide = spotifyScreenRect(view.width, view.height).let { minOf(it.width(), it.height()) }
+        val width = CarPlayOverlaySettings.dock(this, shortSide)
+        when (change) {
+            com.shilapi.xcertplay.spotify.DockChange.NARROWER -> CarPlayOverlaySettings.saveDock(this, width - 3)
+            com.shilapi.xcertplay.spotify.DockChange.WIDER -> CarPlayOverlaySettings.saveDock(this, width + 3)
+            com.shilapi.xcertplay.spotify.DockChange.SHAPE -> CarPlayOverlaySettings.saveFloating(this, !CarPlayOverlaySettings.floating(this))
+            com.shilapi.xcertplay.spotify.DockChange.DONE -> {
+                CarPlayOverlaySettings.saveAdjusted(this, true)
+                spotifyAdjusting.value = false
+            }
+        }
+        placeSpotify(view.width, view.height)
+    }
+
+    /** CarPlay's whole screen in the window. */
+    private fun spotifyScreenRect(viewWidth: Int, viewHeight: Int): android.graphics.Rect {
+        val content = contentRect(viewWidth, viewHeight)
+        val screen = sidePanelScreenRect(viewWidth, viewHeight)
+            ?: RectF(content.left, content.top, content.left + content.width, content.top + content.height)
+        return android.graphics.Rect().also(screen::roundOut)
+    }
+
+    private fun placeSpotify(viewWidth: Int, viewHeight: Int) {
+        val screen = spotifyScreenRect(viewWidth, viewHeight)
+        val dock = if (carPlayDock == CarPlayDock.AUTOMATIC) sessionDock ?: carPlayDock else carPlayDock
+        val strip = CarPlayOverlaySettings.dockStrip(screen, dock, rightHandDrive,
+            CarPlayOverlaySettings.dock(this, minOf(screen.width(), screen.height())))
+        val upright = strip.height() > strip.width()
+        // The dock's width also tells how large the iPhone draws a point, so text and rows match its own.
+        spotifyPlace.value = SpotifyPlace(minOf(strip.width(), strip.height()) / CarPlayOverlaySettings.DOCK_POINTS,
+            if (!upright) Gravity.BOTTOM else if (strip.left > screen.left) Gravity.RIGHT else Gravity.LEFT)
+        spotifyOverlay?.place(screen, strip, CarPlayOverlaySettings.floating(this))
+    }
+
     private var carButtonChoice: AlertDialog? = null
 
     private fun showCarButtonChoice() {
@@ -5812,7 +5967,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
             override fun onHostUiChoiceRequested(session: AirPlaySession): Boolean {
                 if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
-                runOnUiThread { showCarButtonChoice() }
+                runOnUiThread { if (CarButtonApp.opensSpotify(this@CarPlayHostActivity)) openSpotify() else showCarButtonChoice() }
                 return true
             }
 
@@ -5886,6 +6041,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                     if (controllerGeneration != restartGeneration || startupRetryStopped) return@runOnUiThread
                     startupRetryBudget.disconnected()
                     activeAirPlaySession = null
+                    closeSpotify()
                     clusterSurface?.let { sink?.clearSurface(SCREEN_TYPE_ALT, it) }
                     clearIphoneCornerMask()
                     CarPlayBackgroundSession.active = false
@@ -6595,6 +6751,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             })
         }
         if (sidePanelShown) placeSidePanel(viewWidth, viewHeight)
+        if (spotifyOverlay?.shown == true) placeSpotify(viewWidth, viewHeight)
         placeSidePanelTab(viewWidth, viewHeight)
     }
 
@@ -7210,6 +7367,11 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     private fun onHostTouch(view: View, event: MotionEvent): Boolean {
         if (menuOpen) return true
+        // A touch beside Spotify is on CarPlay's dock: CarPlay opens what was touched, so Spotify makes room.
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+            lastCarPlayTouch = event.x to event.y
+            closeSpotify()
+        }
         if (event.actionMasked != MotionEvent.ACTION_UP) CarPlayVideo.onCarPlayTouch(event)
 
         when (event.actionMasked) {

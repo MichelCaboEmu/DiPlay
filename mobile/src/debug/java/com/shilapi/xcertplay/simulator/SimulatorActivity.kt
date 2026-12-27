@@ -20,6 +20,9 @@ import com.shilapi.xcertplay.CarPlayHostActivity
 import com.shilapi.xcertplay.DiPlayActivity
 import com.shilapi.xcertplay.orchestration.MfiTarget
 import com.shilapi.xcertplay.orchestration.SimulatedPhone
+import com.shilapi.xcertplay.spotify.SpotifyAccount
+import com.shilapi.xcertplay.spotify.SpotifyImages
+import com.shilapi.xcertplay.spotify.SpotifyTransport
 
 /** Runs before any screen of the debug app, so its own Connect button reaches the simulated iPhone too. */
 class SimulatorProvider : ContentProvider() {
@@ -29,6 +32,12 @@ class SimulatorProvider : ContentProvider() {
             // The local target would look for authentication files that this build does not have.
             AirPlayPersistence.saveMfiTarget(it, MfiTarget.USB_CH341)
             AirPlayPersistence.saveWirelessEnabled(it, false)
+            // With a client ID in the settings, the real Spotify is used instead.
+            if (SpotifyAccount(it).clientId.isEmpty()) {
+                SpotifyTransport.current = FakeSpotify
+                SpotifyTransport.simulated = true
+                SpotifyImages.source = FakeSpotify::cover
+            }
         }
         return true
     }

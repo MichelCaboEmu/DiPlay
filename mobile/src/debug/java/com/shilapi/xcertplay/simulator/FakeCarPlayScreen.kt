@@ -150,7 +150,9 @@ class FakeCarPlayScreen(info: Map<*, *>, display: Map<*, *>, private val phone: 
         canvas.drawRect(a, paint)
         paint.shader = null
         val wide = a.width() >= a.height()
-        val dock = minOf(a.width(), a.height()) * 0.17f
+        // As in Apple's CarPlay Developer Guide: the dock ends 49 points from the edge and floats 4 points inside it.
+        val point = if (minOf(canvas.width, canvas.height) >= 700) 3f else 2f
+        val dock = 49 * point
         val dockArea = when {
             !wide -> RectF(a.left, a.bottom - dock, a.right, a.bottom)
             rightHandDrive -> RectF(a.right - dock, a.top, a.right, a.bottom)
@@ -170,7 +172,7 @@ class FakeCarPlayScreen(info: Map<*, *>, display: Map<*, *>, private val phone: 
             Page.MESSAGES -> drawRows(canvas, body, u, "Messages", listOf("Camille" to "On se retrouve à 18 h ?", "Garage" to "Votre voiture est prête.", "Alex" to "Bien arrivé !"))
             Page.INFO -> drawRows(canvas, body, u, "iPhone simulé", facts)
         }
-        drawDock(canvas, dockArea, wide)
+        drawDock(canvas, RectF(dockArea).apply { inset(4 * point, 4 * point); if (!wide) top = dockArea.top else if (rightHandDrive) left = dockArea.left else right = dockArea.right }, wide)
         if (ringing || callSince > 0) drawCall(canvas, body, u)
         if (SystemClock.uptimeMillis() < siriUntil) {
             for (i in 0..2) circle(canvas, body.centerX() + (i - 1) * u * 0.5f, body.bottom - u * 0.7f,
@@ -180,11 +182,11 @@ class FakeCarPlayScreen(info: Map<*, *>, display: Map<*, *>, private val phone: 
     }
 
     private fun drawDock(canvas: Canvas, d: RectF, wide: Boolean) {
-        rect(canvas, d, if (night) 0xcc101016.toInt() else 0xccf2f2f6.toInt())
+        round(canvas, d, minOf(d.width(), d.height()) / 2, if (night) 0xcc26262c.toInt() else 0xccf2f2f6.toInt())
         val cell = if (wide) d.height() / 5.4f else d.width() / 5.4f
         val icon = minOf(cell, minOf(d.width(), d.height())) * 0.68f
         fun center(n: Float) = if (wide) d.centerX() to d.top + cell * n else d.left + cell * n to d.centerY()
-        val (cx, cy) = center(0.5f)
+        val (cx, cy) = center(0.6f)
         label(canvas, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()), cx, cy, icon * 0.36f, ink, bold = true)
         label(canvas, "5G  ▮▮▮", cx, cy + icon * 0.4f, icon * 0.2f, soft)
         recent.forEachIndexed { i, target ->
@@ -193,7 +195,7 @@ class FakeCarPlayScreen(info: Map<*, *>, display: Map<*, *>, private val phone: 
             appIcon(canvas, x, y, icon, app)
             press(RectF(x - icon / 2, y - icon / 2, x + icon / 2, y + icon / 2)) { open(target) }
         }
-        val (x, y) = center(4.8f)
+        val (x, y) = center(4.75f)
         val r = icon * 0.4f
         val s = r * 0.42f
         val spot = RectF(x - r, y - r, x + r, y + r)

@@ -37,6 +37,8 @@ class CarButtonAppTest {
     @After fun reset() {
         CarButtonApp.save(context, null)
         CarButtonApp.saveAsksFirst(context, false)
+        CarButtonApp.saveReplaces(context, true)
+        CarButtonApp.saveOpensSpotify(context, false)
         AirPlayPersistence.clearCustomAirPlayIcon(context)
         AirPlayPersistence.saveOemLabel(context, AirPlayPersistence.DEFAULT_OEM_LABEL)
     }
@@ -106,6 +108,19 @@ class CarButtonAppTest {
         CarButtonApp.save(context, ComponentName("com.example.gone", "com.example.gone.Main"))
         CarButtonApp.open(context) {}
         assertTrue(shadowOf(context).nextStartedActivity.hasCategory(Intent.CATEGORY_HOME))
+    }
+
+    @Test fun eachUseOfTheIconSwitchesOffByItself() {
+        CarButtonApp.save(context, radio)
+        assertEquals(radio, CarButtonApp.load(context))
+        CarButtonApp.saveReplaces(context, false)
+        assertNull(CarButtonApp.load(context))
+        assertEquals("the choice is kept", radio, CarButtonApp.chosen(context))
+        CarButtonApp.saveReplaces(context, true)
+        CarButtonApp.saveOpensSpotify(context, true)
+        assertNull("the icon has one use", CarButtonApp.load(context))
+        CarButtonApp.saveOpensSpotify(context, false)
+        assertEquals(radio, CarButtonApp.load(context))
     }
 
     @Test fun theChoiceOffersTheAppAndTheHomeScreen() {

@@ -33,6 +33,11 @@ informations du titre. L'icône de la voiture et son nom sont ceux que DiPlay en
 
 Un essai réussi ici ne garantit donc pas que l'iPhone se connecte dans la voiture.
 
+## Spotify
+
+Dans le simulateur, l'écran Spotify montre un faux compte avec des titres inventés, sans connexion. Dès qu'un ID client est
+saisi dans les réglages, l'app utilise le vrai Spotify. Voir [SPOTIFY_CARPLAY.fr.md](SPOTIFY_CARPLAY.fr.md).
+
 ## Où est le code
 
 `mobile/src/debug/java/com/shilapi/xcertplay/simulator/`. La version normale ne le contient pas : elle garde seulement

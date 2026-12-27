@@ -536,9 +536,10 @@ class CarPlayController(
         override fun onHostUiRequested(session: AirPlaySession) {
             val app = CarButtonApp.load(appContext)
             debugLog("CarPlay requested the car UI; opening ${app?.packageName ?: "the head-unit home screen"}")
-            val asked = app != null && CarButtonApp.asksFirst(appContext) &&
+            val asked = (CarButtonApp.opensSpotify(appContext) || app != null && CarButtonApp.asksFirst(appContext)) &&
                 uiListener?.onHostUiChoiceRequested(session) == true
-            if (!asked) CarButtonApp.open(appContext) { debugLog(it) }
+            // Without an open CarPlay screen there is nothing to show Spotify on, and the home screen would be a surprise.
+            if (!asked && !CarButtonApp.opensSpotify(appContext)) CarButtonApp.open(appContext) { debugLog(it) }
             uiListener?.onHostUiRequested(session)
         }
 
