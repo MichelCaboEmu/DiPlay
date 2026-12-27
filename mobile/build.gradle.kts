@@ -17,8 +17,8 @@ android {
         applicationId = "com.habitacle.diplay"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.2.23-perso1"
+        versionCode = 2
+        versionName = "0.2.23-perso2"
 
     }
 

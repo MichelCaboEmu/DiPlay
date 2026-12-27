@@ -6675,17 +6675,17 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         carButtonSaved()
     }
 
-    private fun carButtonAppAdapter(rows: List<InstalledApp?>): ListAdapter = object : ArrayAdapter<InstalledApp?>(
-        appDialogContext(), android.R.layout.simple_list_item_1, android.R.id.text1, rows,
+    // Labels, not the rows themselves: ArrayAdapter fails on the null row of the home screen.
+    private fun carButtonAppAdapter(rows: List<InstalledApp?>): ListAdapter = object : ArrayAdapter<String>(
+        appDialogContext(), android.R.layout.simple_list_item_1, android.R.id.text1,
+        rows.map { it?.label ?: getString(R.string.settings_car_button_app_home) },
     ) {
         private val icons = HashMap<Int, android.graphics.drawable.Drawable?>()
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val view = super.getView(position, convertView, parent) as TextView
-            val app = getItem(position)
-            view.text = app?.label ?: getString(R.string.settings_car_button_app_home)
             val icon = icons.getOrPut(position) {
-                runCatching { app?.icon(context) ?: getDrawable(R.drawable.ic_dp_home) }.getOrNull()
+                runCatching { rows[position]?.icon(context) ?: getDrawable(R.drawable.ic_dp_home) }.getOrNull()
                     ?.apply { setBounds(0, 0, dp(36), dp(36)) }
             }
             view.setCompoundDrawablesRelative(icon, null, null, null)

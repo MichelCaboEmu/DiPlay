@@ -60,6 +60,12 @@ class CarButtonAppTest {
         DiPlayActivity::class.java.getDeclaredMethod("showCarButtonAppPicker", List::class.java)
             .apply { isAccessible = true }.invoke(activity, CarButtonApps.installed(context))
         val dialog = requireNotNull(ShadowAlertDialog.getLatestAlertDialog())
+        // The dialog lays its rows out on a real screen; a row that fails there closes DiPlay.
+        val labels = (0 until dialog.listView.adapter.count).map {
+            (dialog.listView.adapter.getView(it, null, dialog.listView) as android.widget.TextView).text.toString()
+        }
+        assertEquals(listOf(context.getString(R.string.settings_car_button_app_home)) +
+            CarButtonApps.installed(context).map { it.label }, labels)
         dialog.listView.performItemClick(null, index, index.toLong())
         shadowOf(Looper.getMainLooper()).idle()
     }

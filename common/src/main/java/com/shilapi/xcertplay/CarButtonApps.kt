@@ -34,6 +34,7 @@ internal object CarButtonApps {
             .filter { it.exported && it.packageName != context.packageName }
             .distinctBy { ComponentName(it.packageName, it.name) }
             .map { InstalledApp(ComponentName(it.packageName, it.name), it.loadLabel(pm).toString(), it) }
+            .filter { it.label.isNotBlank() } // Android's own stand-in home screen has no name
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
     }
 

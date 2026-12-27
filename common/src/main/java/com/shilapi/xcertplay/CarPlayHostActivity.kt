@@ -108,6 +108,7 @@ import com.shilapi.xcertplay.media.CarPlayTouchMapper
 import com.shilapi.xcertplay.media.CarPlayVideoLayout
 import com.shilapi.xcertplay.media.MediaAudioBuffer
 import com.shilapi.xcertplay.network.CarPlayVpnService
+import com.shilapi.xcertplay.orchestration.SimulatedPhone
 import com.shilapi.xcertplay.orchestration.CarButtonApp
 import com.shilapi.xcertplay.orchestration.CarPlayController
 import com.shilapi.xcertplay.orchestration.CarPlayRuntimeConfig
@@ -1174,7 +1175,8 @@ open class CarPlayHostActivity : ComponentActivity() {
     private fun requestVpnConsent() {
         if (awaitingVpnConsent) return
         val consent = try {
-            CarPlayVpnService.prepare(this)
+            // The simulated phone is on the loopback, so it needs no VPN.
+            if (SimulatedPhone.current != null) null else CarPlayVpnService.prepare(this)
         } catch (error: ActivityNotFoundException) {
             onVpnConsentUnavailable("prepare", null, error)
             return

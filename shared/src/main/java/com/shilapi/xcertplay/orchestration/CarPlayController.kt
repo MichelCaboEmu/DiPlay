@@ -635,6 +635,7 @@ class CarPlayController(
             if (closed) return
         }
         connectionDiagnostic("start transport=${config.transport}")
+        SimulatedPhone.current?.let { return startSimulatedPhone(it) }
         if (!hasRequiredUsbService()) return
         // Lines from outputs that started with the app, before this log existed, arrive as their current state.
         com.shilapi.xcertplay.hud.NavigationOutputLog.attach(this) { debugLog(it) }
@@ -665,6 +666,32 @@ class CarPlayController(
             detachCloseable = iphoneHost.registerDetachReceiver(::onIphoneDetached)
         }
         startMfi()
+    }
+
+    @Volatile private var simulatedPhone: Closeable? = null
+
+    /** Development builds only: the session runs over loopback, without USB, Bluetooth or authentication. */
+    private fun startSimulatedPhone(phone: SimulatedPhone) {
+        executor.execute {
+            try {
+                java.net.ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
+                    server.soTimeout = 10_000
+                    val link = phone.plugIn(server.localPort, pairings, ::onRouteFrame) { id, bytes ->
+                        artworkListener?.invoke(id, bytes)
+                    }
+                    simulatedPhone = link
+                    val socket = server.accept()
+                    if (closed) {
+                        link.close()
+                        socket.close()
+                    } else {
+                        AirPlaySession(socket, airPlayConfig, identity, pairings, null, sessionListener, media).start()
+                    }
+                }
+            } catch (error: Exception) {
+                if (!closed) fail(error)
+            }
+        }
     }
 
     /** Reopens the CH341/MFi path without restarting the app. */
@@ -930,6 +957,7 @@ class CarPlayController(
         closeSetupStep("BYD navigation") { BydNavigationOutputs.endNow() }
         closeSetupStep("CarPlay glance") { com.shilapi.xcertplay.glance.CarPlayGlance.setConnected(false) }
         closeSetupStep("cluster stream") { BydNavigationOutputs.clearClusterStreamControl(::applyClusterUi) }
+        closeSetupStep("simulated phone") { simulatedPhone?.close() }
         closeSetupStep("USB receivers") { closeReceivers() }
         availabilityPollGeneration.incrementAndGet()
         permissionPollGeneration += 1
