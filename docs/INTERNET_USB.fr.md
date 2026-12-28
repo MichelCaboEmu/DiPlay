@@ -4,7 +4,7 @@ Avec CarPlay filaire, DiPlay peut donner la connexion mobile de l'iPhone à tout
 
 ## Réglage, une seule fois
 
-1. Dans DiPlay : **Réglages → Avancé → Connexion expérimentale → Internet de l'iPhone par le câble**.
+1. Dans DiPlay : **Réglages → Avancé → Connexion (expérimental) → Internet de l'iPhone par le câble**.
 2. Sur l'iPhone : **Réglages → Partage de connexion → Autoriser d'autres utilisateurs**.
 3. Pour que le partage se rallume tout seul, dans l'app **Raccourcis** : **Automatisation → + → CarPlay → Se connecte →
    Exécuter immédiatement**, puis l'action **Définir le partage de connexion : Activer**.
