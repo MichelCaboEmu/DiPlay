@@ -46,4 +46,13 @@
     <string name="car_overlay_wider">Wider</string>
     <string name="car_overlay_adjust_again">Adjust Spotify to CarPlay’s bar again</string>
     <string name="car_overlay_adjust_next">The adjustment opens with Spotify the next time.</string>
+    <string name="car_usb_internet_title">iPhone internet over the cable (experimental)</string>
+    <string name="car_usb_internet_description">With wired CarPlay, the whole head unit uses the iPhone’s mobile data through the same cable, unless it already has internet when CarPlay starts. Turn on Personal Hotspot on the iPhone. Applies the next time CarPlay connects.</string>
+    <string name="car_usb_internet_waiting">Status: starts after wired CarPlay connects.</string>
+    <string name="car_usb_internet_other">Status: the head unit already had internet when CarPlay started, so it uses that.</string>
+    <string name="car_usb_internet_not_offered">Status: this iPhone does not offer its hotspot beside CarPlay on the cable.</string>
+    <string name="car_usb_internet_hotspot_off">Status: the hotspot is off. On the iPhone, open Settings, Personal Hotspot and turn on Allow Others to Join.</string>
+    <string name="car_usb_internet_connecting">Status: asking the iPhone for a connection…</string>
+    <string name="car_usb_internet_connected">Status: connected through the cable.</string>
+    <string name="car_usb_internet_failed">Status: the connection could not be opened. Save a diagnostic report. CarPlay is not affected.</string>
 </resources>

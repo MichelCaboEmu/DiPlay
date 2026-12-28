@@ -46,4 +46,13 @@
     <string name="car_overlay_wider">広く</string>
     <string name="car_overlay_adjust_again">Spotify を CarPlay のバーに再調整</string>
     <string name="car_overlay_adjust_next">次に Spotify を開くと調整画面が表示されます。</string>
+    <string name="car_usb_internet_title">ケーブル経由のiPhoneインターネット（実験的機能）</string>
+    <string name="car_usb_internet_description">有線CarPlayの使用中、CarPlay開始時に車載機がインターネットに未接続であれば、車載機全体が同じケーブルでiPhoneのモバイル通信を使います。iPhoneでインターネット共有をオンにしてください。次回のCarPlay接続時に適用されます。</string>
+    <string name="car_usb_internet_waiting">状態：有線CarPlayの接続後に開始します。</string>
+    <string name="car_usb_internet_other">状態：CarPlay開始時に車載機がすでにインターネットに接続していたため、その接続を使います。</string>
+    <string name="car_usb_internet_not_offered">状態：このiPhoneはCarPlayと同時にケーブルでのインターネット共有を提供していません。</string>
+    <string name="car_usb_internet_hotspot_off">状態：インターネット共有がオフです。iPhoneの「設定」＞「インターネット共有」で「ほかの人の接続を許可」をオンにしてください。</string>
+    <string name="car_usb_internet_connecting">状態：iPhoneに接続を要求しています…</string>
+    <string name="car_usb_internet_connected">状態：ケーブルで接続済みです。</string>
+    <string name="car_usb_internet_failed">状態：接続を開始できませんでした。診断レポートを保存してください。CarPlayには影響しません。</string>
 </resources>

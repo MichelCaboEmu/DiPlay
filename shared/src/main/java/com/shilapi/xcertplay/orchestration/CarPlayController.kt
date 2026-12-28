@@ -56,6 +56,7 @@ import com.shilapi.xcertplay.network.ExistingWifiManager
 import com.shilapi.xcertplay.network.HotspotAddressPolicy
 import com.shilapi.xcertplay.network.HotspotAddressRecovery
 import com.shilapi.xcertplay.network.ProvenAddressFamily
+import com.shilapi.xcertplay.network.UsbInternet
 import com.shilapi.xcertplay.network.WifiP2pGroupManager
 import com.shilapi.xcertplay.network.WifiScanPause
 import com.shilapi.xcertplay.network.WirelessHotspotInfo
@@ -78,6 +79,7 @@ import com.shilapi.xcertplay.transport.Ch341DeviceMatcher
 import com.shilapi.xcertplay.transport.Ch341I2cTransport
 import com.shilapi.xcertplay.transport.Ch341UsbHost
 import com.shilapi.xcertplay.transport.Ch341UsbSession
+import com.shilapi.xcertplay.transport.EthernetPort
 import com.shilapi.xcertplay.transport.Iap2IdentificationConfig
 import com.shilapi.xcertplay.transport.Iap2LocationProvider
 import com.shilapi.xcertplay.transport.Iap2UsbMuxHost
@@ -94,6 +96,7 @@ import com.shilapi.xcertplay.transport.forWirelessLink
 import com.shilapi.xcertplay.transport.I2cTransport
 import com.shilapi.xcertplay.transport.I2cTransportException
 import com.shilapi.xcertplay.transport.IphoneCarPlayConfiguration
+import com.shilapi.xcertplay.transport.IphoneEthernetPort
 import com.shilapi.xcertplay.transport.IphoneUsbAdbGrant
 import com.shilapi.xcertplay.transport.IphoneUsbException
 import com.shilapi.xcertplay.transport.IphoneUsbHost
@@ -3577,6 +3580,24 @@ class CarPlayController(
         else -> CONTROL_LOOP_TIMEOUT_MILLIS
     }
 
+    /** Opens the iPhone's hotspot beside CarPlay on the same cable, or null when it is off or not offered. */
+    private fun iphoneInternet(): (() -> EthernetPort)? {
+        UsbInternet.state = null
+        if (!UsbInternet.enabled(appContext)) return null
+        val device = wiredDeviceName?.let { requireUsbManager().deviceList[it] }
+        val function = device?.let(IphoneCarPlayConfiguration::find)?.let(IphoneEthernetPort::find)
+        if (function == null) {
+            UsbInternet.state = UsbInternet.State.NOT_OFFERED
+            debugLog("iPhone internet: state=NOT_OFFERED")
+            return null
+        }
+        debugLog("iPhone internet: interface=${function.data.id}/${function.data.alternateSetting}")
+        return {
+            val connection = requireUsbManager().openDevice(device) ?: throw IOException("Could not open the iPhone")
+            IphoneEthernetPort.open(connection, function)
+        }
+    }
+
     private fun attachVpn(ncm: NcmUsbBridge, hostMac: ByteArray): Boolean {
         onStatus(CarPlayStatus.AttachingNetwork)
         val service = awaitVpnService() ?: run {
@@ -3596,6 +3617,7 @@ class CarPlayController(
                 mfi = mfiSession?.client,
                 listener = sessionListener,
                 media = media,
+                internet = iphoneInternet(),
             )
         } catch (error: Throwable) {
             ncm.close()

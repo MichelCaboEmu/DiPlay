@@ -87,6 +87,7 @@ import com.shilapi.xcertplay.network.CarHotspotSettings
 import com.shilapi.xcertplay.network.CarHotspotStartMain
 import com.shilapi.xcertplay.network.CarHotspotTethering
 import com.shilapi.xcertplay.network.HotspotCredentials
+import com.shilapi.xcertplay.network.UsbInternet
 import com.shilapi.xcertplay.network.WifiChannelRanker
 import com.shilapi.xcertplay.network.WifiDirectSupport
 import com.shilapi.xcertplay.network.WifiP2pChannels
@@ -2185,6 +2186,13 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         // Opt-in connection behavior that is not confirmed on a car yet.
         filteredSection(content, SettingsSection.EXPERIMENTAL_CONNECTION,
             getString(R.string.settings_experimental_connection), R.drawable.ic_dp_connection) { card ->
+            toggle(card, getString(R.string.car_usb_internet_title), getString(R.string.car_usb_internet_description),
+                UsbInternet.enabled(this)) {
+                UsbInternet.saveEnabled(this, it)
+                markReconnectNeeded()
+                render()
+            }
+            if (UsbInternet.enabled(this)) card.addView(choiceNote(getString(usbInternetState())))
             toggle(card, getString(R.string.settings_wireless_offer_all_addresses),
                 getString(R.string.settings_wireless_offer_all_addresses_description),
                 AirPlayPersistence.loadWirelessOfferAllAddresses(this)) {
@@ -6710,6 +6718,16 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         })
         refreshCarButton()
         carButtonSaved()
+    }
+
+    private fun usbInternetState(): Int = when (UsbInternet.state) {
+        null, UsbInternet.State.WAITING -> R.string.car_usb_internet_waiting
+        UsbInternet.State.OTHER_NETWORK -> R.string.car_usb_internet_other
+        UsbInternet.State.NOT_OFFERED -> R.string.car_usb_internet_not_offered
+        UsbInternet.State.HOTSPOT_OFF -> R.string.car_usb_internet_hotspot_off
+        UsbInternet.State.CONNECTING -> R.string.car_usb_internet_connecting
+        UsbInternet.State.CONNECTED -> R.string.car_usb_internet_connected
+        UsbInternet.State.FAILED -> R.string.car_usb_internet_failed
     }
 
     private fun spotifyControls(parent: LinearLayout) {

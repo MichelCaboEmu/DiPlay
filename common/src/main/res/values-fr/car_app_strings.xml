@@ -46,4 +46,13 @@
     <string name="car_overlay_wider">Plus large</string>
     <string name="car_overlay_adjust_again">Réajuster Spotify à la barre CarPlay</string>
     <string name="car_overlay_adjust_next">Le réglage s’affichera à la prochaine ouverture de Spotify.</string>
+    <string name="car_usb_internet_title">Internet de l’iPhone par le câble (expérimental)</string>
+    <string name="car_usb_internet_description">Avec CarPlay filaire, tout l’autoradio utilise la connexion mobile de l’iPhone par le même câble, sauf s’il a déjà Internet quand CarPlay démarre. Activez le partage de connexion sur l’iPhone. S’applique à la prochaine connexion de CarPlay.</string>
+    <string name="car_usb_internet_waiting">État : démarre après la connexion de CarPlay par câble.</string>
+    <string name="car_usb_internet_other">État : l’autoradio avait déjà Internet au démarrage de CarPlay, il garde donc cette connexion.</string>
+    <string name="car_usb_internet_not_offered">État : cet iPhone ne propose pas son partage de connexion en même temps que CarPlay sur le câble.</string>
+    <string name="car_usb_internet_hotspot_off">État : le partage est désactivé. Sur l’iPhone, ouvrez Réglages, Partage de connexion et activez Autoriser d’autres utilisateurs.</string>
+    <string name="car_usb_internet_connecting">État : demande de connexion à l’iPhone…</string>
+    <string name="car_usb_internet_connected">État : connecté par le câble.</string>
+    <string name="car_usb_internet_failed">État : la connexion n’a pas pu s’ouvrir. Enregistrez un rapport de diagnostic. CarPlay n’est pas affecté.</string>
 </resources>

@@ -46,4 +46,13 @@
     <string name="car_overlay_wider">變寬</string>
     <string name="car_overlay_adjust_again">重新將 Spotify 對齊 CarPlay 側邊列</string>
     <string name="car_overlay_adjust_next">下次開啟 Spotify 時會顯示調整畫面。</string>
+    <string name="car_usb_internet_title">透過傳輸線使用 iPhone 網路（實驗性）</string>
+    <string name="car_usb_internet_description">使用有線 CarPlay 時，若車機在 CarPlay 啟動時尚未連上網路，整台車機會透過同一條傳輸線使用 iPhone 的行動數據。請在 iPhone 上開啟個人熱點。下次連接 CarPlay 時套用。</string>
+    <string name="car_usb_internet_waiting">狀態：有線 CarPlay 連接後啟動。</string>
+    <string name="car_usb_internet_other">狀態：CarPlay 啟動時車機已有網路，因此沿用該網路。</string>
+    <string name="car_usb_internet_not_offered">狀態：這支 iPhone 無法在使用 CarPlay 的同時透過傳輸線分享網路。</string>
+    <string name="car_usb_internet_hotspot_off">狀態：個人熱點已關閉。請在 iPhone 的「設定」＞「個人熱點」中開啟「允許其他人加入」。</string>
+    <string name="car_usb_internet_connecting">狀態：正在向 iPhone 要求連線…</string>
+    <string name="car_usb_internet_connected">狀態：已透過傳輸線連線。</string>
+    <string name="car_usb_internet_failed">狀態：無法建立連線。請儲存診斷報告。CarPlay 不受影響。</string>
 </resources>

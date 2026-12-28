@@ -62,16 +62,22 @@ internal class Ipv6NcmBridge(
     /** Takes one report line per pump thread when it starts; it must not block. */
     private val onDiagnostic: (String) -> Unit = {},
     private val onError: (Throwable) -> Unit,
+    /** Takes the tunnel's IPv4 packets, which are not CarPlay's; it must not block. */
+    private val onIpv4: ((ByteArray, Int) -> Unit)? = null,
+    /** Makes a last packet arrive on the closed [tun]; see [IphoneInternetLink.wakeTunnel]. */
+    private val wakeReader: () -> Unit = {},
 ) : Closeable {
     constructor(
         ncm: NcmUsbBridge,
         tun: ParcelFileDescriptor,
         hostMac: ByteArray,
         hostAddress: ByteArray,
+        internet: IphoneInternetLink? = null,
         onError: (Throwable) -> Unit,
     ) : this(
         UsbIpv6NcmTransport(ncm), DescriptorIpv6Tun(tun), hostMac, hostAddress,
-        onDiagnostic = ncm::diagnostic, onError = onError,
+        onDiagnostic = ncm::diagnostic, onIpv4 = internet?.let { it::fromTunnel }, onError = onError,
+        wakeReader = if (internet == null) ({}) else IphoneInternetLink::wakeTunnel,
     )
 
     init {
@@ -108,6 +114,7 @@ internal class Ipv6NcmBridge(
         // the capture suggests a race but does not establish its complete cause.
         try {
             tun.close()
+            wakeReader()
         } finally {
             join(tunToNcmThread)
             try {
@@ -180,6 +187,10 @@ internal class Ipv6NcmBridge(
                 // being registered. It is neither EOF (-1) nor an IPv6 packet.
                 if (length == 0) {
                     LockSupport.parkNanos(ZERO_READ_BACKOFF_NANOS)
+                    continue
+                }
+                if (onIpv4 != null && (buffer[0].toInt() and 0xf0) == 0x40) {
+                    onIpv4.invoke(buffer, length)
                     continue
                 }
                 val tunPacket = buffer.copyOf(length)

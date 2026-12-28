@@ -12,6 +12,7 @@ import com.shilapi.xcertplay.airplay.AirPlayIdentity
 import com.shilapi.xcertplay.airplay.AirPlayMediaHandler
 import com.shilapi.xcertplay.airplay.AirPlaySessionListener
 import com.shilapi.xcertplay.airplay.PairingStore
+import com.shilapi.xcertplay.transport.EthernetPort
 import com.shilapi.xcertplay.transport.NcmUsbBridge
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -59,6 +60,16 @@ class CarPlayVpnScopeTest {
         }
     }
 
+    @Test fun internetOpensTheTunnelToEveryAppAndARefusalFallsBackToCarPlayOnly() {
+        withService { service ->
+            val result = attachWired(service) { error("CarPlay does not run") }
+
+            assertEquals(CarPlayVpnService.AttachResult.Failed("VpnService.establish returned null"), result)
+            assertEquals(listOf("route:0.0.0.0/0", "establish", "allow:${service.packageName}", "establish"), VpnScopeBoundary.calls)
+            assertReleased(service)
+        }
+    }
+
     @Test fun platformEstablishmentFailureDoesNotRetryOrKeepAttachmentState() {
         VpnScopeBoundary.establishFailure = SecurityException("consent revoked")
         withService { service ->
@@ -97,9 +108,9 @@ class CarPlayVpnScopeTest {
         try { check(controller.get()) } finally { controller.destroy() }
     }
 
-    private fun attachWired(service: CarPlayVpnService): CarPlayVpnService.AttachResult =
+    private fun attachWired(service: CarPlayVpnService, internet: (() -> EthernetPort)? = null): CarPlayVpnService.AttachResult =
         service.attach(ncm(), "fe80::1234", ByteArray(6), config, identity, PairingStore(), null,
-            object : AirPlaySessionListener {}, object : AirPlayMediaHandler {})
+            object : AirPlaySessionListener {}, object : AirPlayMediaHandler {}, internet)
 
     private fun attachWireless(service: CarPlayVpnService): CarPlayVpnService.AttachResult =
         service.attachWireless(InetAddress.getLoopbackAddress(), config, identity, PairingStore(), null,
@@ -152,7 +163,12 @@ class VpnScopeBuilderShadow {
     // Control that platform plumbing while keeping scope/establish ordering in the real service.
     @Implementation fun addAddress(address: String, prefixLength: Int): VpnService.Builder = builder
 
-    @Implementation fun addRoute(address: String, prefixLength: Int): VpnService.Builder = builder
+    @Implementation fun addRoute(address: String, prefixLength: Int): VpnService.Builder {
+        if (address != "fe80::") VpnScopeBoundary.calls += "route:$address/$prefixLength"
+        return builder
+    }
+
+    @Implementation fun addDnsServer(address: String): VpnService.Builder = builder
 
     @Implementation fun addAllowedApplication(packageName: String): VpnService.Builder {
         VpnScopeBoundary.calls += "allow:$packageName"

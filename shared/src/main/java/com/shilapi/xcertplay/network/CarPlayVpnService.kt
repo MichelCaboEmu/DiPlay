@@ -18,7 +18,9 @@ import com.shilapi.xcertplay.airplay.AirPlaySessionListener
 import com.shilapi.xcertplay.airplay.ControlBodyBudget
 import com.shilapi.xcertplay.airplay.PairingStore
 import com.shilapi.xcertplay.mfi.MfiAuthenticator
+import com.shilapi.xcertplay.transport.EthernetPort
 import com.shilapi.xcertplay.transport.NcmUsbBridge
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -80,6 +82,7 @@ class CarPlayVpnService : VpnService() {
     private var serverSocket: ServerSocket? = null
     private var additionalServers: List<ServerSocket> = emptyList()
     private var bridge: Ipv6NcmBridge? = null
+    private var internetLink: IphoneInternetLink? = null
     private var tun: ParcelFileDescriptor? = null
     private var attachGeneration = 0
 
@@ -100,6 +103,7 @@ class CarPlayVpnService : VpnService() {
         mfi: MfiAuthenticator?,
         listener: AirPlaySessionListener,
         media: AirPlayMediaHandler,
+        internet: (() -> EthernetPort)? = null,
     ): AttachResult {
         if (active.get()) {
             Log.i(TAG, "replacing stale NCM/VPN attachment")
@@ -114,12 +118,8 @@ class CarPlayVpnService : VpnService() {
             }
             require(hostMac.size == 6) { "hostMac must be 6 bytes" }
 
-            val tunFd = Builder()
-                .addAddress(linkLocal, LINK_PREFIX)
-                .addRoute(LINK_LOCAL_ROUTE, LINK_PREFIX)
-                .setSession(SESSION_NAME)
-                .setMtu(TUN_MTU)
-                .setBlocking(true)
+            val internetTunnel = if (internet != null) establishWithInternet(linkLocal, listener) else null
+            val tunFd = internetTunnel ?: tunnelBuilder(linkLocal)
                 // An empty app list routes every UID through this VPN. Scope it before establish;
                 // rejection must reach the existing attachment cleanup, never an unscoped retry.
                 .addAllowedApplication(packageName)
@@ -127,7 +127,9 @@ class CarPlayVpnService : VpnService() {
                 ?: throw IOException("VpnService.establish returned null")
             tun = tunFd
 
-            val ipv6Bridge = Ipv6NcmBridge(ncm, tunFd, hostMac, address.address) { error ->
+            if (internet != null && internetTunnel != null) startInternet(internet, tunFd, listener)
+
+            val ipv6Bridge = Ipv6NcmBridge(ncm, tunFd, hostMac, address.address, internetLink) { error ->
                 onTransportError(generation, listener, error)
             }
             ipv6Bridge.start()
@@ -143,6 +145,58 @@ class CarPlayVpnService : VpnService() {
             lastAttachFailure = attachFailure(error)
             AttachResult.Failed(error.message ?: error.javaClass.simpleName)
         }
+    }
+
+    private fun tunnelBuilder(linkLocal: String): Builder = Builder()
+        .addAddress(linkLocal, LINK_PREFIX)
+        .addRoute(LINK_LOCAL_ROUTE, LINK_PREFIX)
+        .setSession(SESSION_NAME)
+        .setMtu(TUN_MTU)
+        .setBlocking(true)
+
+    /**
+     * The same tunnel with an IPv4 route for every app, or null to use the CarPlay-only one. The route is
+     * decided here because Android can only change it with a new tunnel, which would end the CarPlay session.
+     */
+    private fun establishWithInternet(linkLocal: String, listener: AirPlaySessionListener): ParcelFileDescriptor? = try {
+        if (UsbInternet.hasOtherInternet(this)) {
+            reportInternet(UsbInternet.State.OTHER_NETWORK, listener)
+            null
+        } else {
+            tunnelBuilder(linkLocal)
+                .addAddress(IphoneInternetLink.TUNNEL_ADDRESS_TEXT, IphoneInternetLink.TUNNEL_PREFIX)
+                .addRoute("0.0.0.0", 0)
+                .addDnsServer(IphoneInternetLink.TUNNEL_DNS_TEXT)
+                .allowBypass()
+                .setUnderlyingNetworks(emptyArray())
+                .establish()
+        }
+    } catch (error: Exception) {
+        reportInternet(UsbInternet.State.FAILED, listener)
+        runCatching { listener.onDebugLog("iPhone internet: tunnel refused, ${attachFailure(error)}") }
+        null
+    }
+
+    private fun startInternet(open: () -> EthernetPort, tunnel: ParcelFileDescriptor, listener: AirPlaySessionListener) {
+        reportInternet(UsbInternet.State.WAITING, listener)
+        internetLink = IphoneInternetLink(
+            openPort = open,
+            tunnel = FileOutputStream(tunnel.fileDescriptor),
+            mayOpen = ::hasReportedSession,
+            onState = { state ->
+                reportInternet(state, listener)
+                // Apps ask Android whether there is internet. Android answers for the networks below a VPN, and
+                // this one has none: naming the tunnel itself makes the answer yes.
+                val network = if (state == UsbInternet.State.CONNECTED) UsbInternet.tunnel(this) else null
+                setUnderlyingNetworks(listOfNotNull(network).toTypedArray())
+            },
+            log = { line -> runCatching { listener.onDebugLog(line) } },
+        ).also { it.start() }
+    }
+
+    private fun reportInternet(state: UsbInternet.State, listener: AirPlaySessionListener) {
+        UsbInternet.state = state
+        runCatching { listener.onDebugLog("iPhone internet: state=$state") }
     }
 
     /**
@@ -528,6 +582,9 @@ class CarPlayVpnService : VpnService() {
         additionalServers.forEach { it.close() }
         additionalServers = emptyList()
         closeSessionsLocked()
+        // Before the tunnel that it writes to.
+        internetLink?.close()
+        internetLink = null
         bridge?.close()
         bridge = null
         tun?.close()

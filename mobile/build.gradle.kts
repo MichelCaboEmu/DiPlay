@@ -17,8 +17,8 @@ android {
         applicationId = "com.habitacle.diplay"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.2.23-spotify1"
+        versionCode = 4
+        versionName = "0.2.23-internet1"
 
     }
 
